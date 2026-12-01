@@ -27,26 +27,22 @@ class TestLevel1Bounds:
         assert b5["lb"] == 4 and b5["ub"] == 4
 
     def test_known_graph_families(self):
-        # Star graph K_{1, 5}: n=6, max_deg=5 => UB = 6 - 5 = 1, LB = 1
         star = nx.star_graph(5)
         b_star = compute_level1_bounds(star)
         assert b_star["ub"] == 1
         assert b_star["lb"] == 1
 
-        # Complete graph K_5: n=5, max_deg=4 => UB = 1, LB = 1
         k5 = nx.complete_graph(5)
         b_k5 = compute_level1_bounds(k5)
         assert b_k5["ub"] == 1
         assert b_k5["lb"] == 1
 
-        # Path P_6: n=6, min_deg=1, max_deg=2 => UB <= (6 + 1 - 1) // 2 = 3
         p6 = nx.path_graph(6)
         b_p6 = compute_level1_bounds(p6)
         assert 1 <= b_p6["lb"] <= 3
         assert b_p6["ub"] == 3
 
     def test_disconnected_with_isolated_vertices(self):
-        # 1 edge (0, 1) and 4 isolated vertices => n=6, B*(G) = 5 > n//2
         G = nx.empty_graph(6)
         G.add_edge(0, 1)
         bounds = compute_level1_bounds(G)
@@ -75,7 +71,6 @@ class TestLevel1Bounds:
             assert bounds["lb"] <= res_bounded["optimal_k"] <= bounds["ub"]
             assert res_bounded["verified"] is True
 
-            # Check greedy labeling validity
             valid, min_d, _ = s_bounded.verify_solution(bounds["lb_labeling"], bounds["lb"])
             assert valid is True
             assert min_d == bounds["lb"]

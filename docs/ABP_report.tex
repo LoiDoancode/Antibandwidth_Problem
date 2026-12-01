@@ -794,7 +794,7 @@ Toàn bộ mã nguồn, dữ liệu thực nghiệm chuẩn và tài liệu hư�
 
 %% ------------------------------------------------------------
 \section*{Credit authorship contribution statement}
-\textbf{Nguyễn Xuân Tường:} Conceptualization, Methodology, Software (\texttt{src/graph\_loader.py}, \texttt{src/bounds.py}, Binary Search, Incremental Search, Solution Verifier), Data Curation, Writing -- Original Draft (Chương~1, Chương~3, Abstract, Data Availability, Phụ lục), Supervision. \textbf{Hoàng Lâm Tùng:} Methodology, Software (\texttt{src/sat\_encoder.py}, \texttt{src/scl\_encoder.py}, \texttt{src/cp\_solver.py}), Investigation, Writing -- Original Draft (Chương~2, Chương~4.1, 4.2, 4.4, 4.5, Bảng số liệu thực nghiệm Chương~5). \textbf{Doãn Duy Lợi:} Methodology, Software (\texttt{src/solver.py}, \texttt{src/visualizer.py}, \texttt{benchmark.py}, Symmetry Breaking, Hard Timeout Pipeline, \texttt{cnsplots} Visualization), Validation, Writing -- Original Draft (Chương~4.3, Chương~5, Chương~6), Writing -- Review \& Editing.
+\textbf{Nguyễn Xuân Tường:} Conceptualization, Methodology, Software (\texttt{src/graph\_loader.py}, \texttt{src/bounds.py}, Binary Search, Incremental Search, Solution Verifier), Data Curation, Writing -- Original Draft (Chương~1, Chương~3, Abstract, Data Availability, Phụ lục), Supervision. \textbf{Hoàng Lâm Tùng:} Methodology, Software (\texttt{src/sat\_encoder.py}, \texttt{src/solver.py} -- SAT Solver \texttt{cadical153}/\texttt{kissat}, \texttt{src/cp\_solver.py}), Investigation, Writing -- Original Draft (Chương~2, Chương~4.1, 4.2, 4.5, Bảng số liệu thực nghiệm Chương~5). \textbf{Doãn Duy Lợi:} Methodology, Software (\texttt{src/scl\_encoder.py}, \texttt{src/visualizer.py}, \texttt{benchmark.py}, Staircase SCL Encoding, Symmetry Breaking, Hard Timeout Pipeline, \texttt{cnsplots} Visualization), Validation, Writing -- Original Draft (Chương~4.3, 4.4, Chương~5, Chương~6), Writing -- Review \& Editing.
 
 \section*{Declaration of competing interest}
 Các tác giả tuyên bố không có bất kỳ xung đột lợi ích tài chính hoặc mối quan hệ cá nhân nào có thể ảnh hưởng đến tính khách quan của các kết quả nghiên cứu được trình bày trong báo cáo này (The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper).
@@ -906,6 +906,75 @@ A.~Raspaud, H.~Schr\"{o}der, O.~S\'{y}kora, L.~T\"{o}r\"{o}k, I.~Vr\v{t}o, Antib
 \bibitem{hale1980}
 W.~K. Hale, Frequency assignment: Theory and applications, Proceedings of the IEEE 68~(12) (1980) 1497--1514.
 \end{thebibliography}
+
+%% ------------------------------------------------------------
+\clearpage
+\section*{Bảng phân công công việc chi tiết của từng thành viên}
+\label{sec:task_assignment}
+
+Bảng~\ref{tab:task_assignment} trình bày chi tiết các nhiệm vụ về lập trình thuật toán, thực nghiệm, viết báo cáo và chuẩn bị thuyết trình mà từng thành viên trong nhóm đã thực hiện xuyên suốt quá trình triển khai Bài tập lớn số 2.
+
+\begin{table}[pos=htbp]
+\centering
+\caption{Bảng phân công công việc chi tiết của các thành viên trong nhóm.}
+\label{tab:task_assignment}
+\footnotesize
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.8cm}>{\raggedright\arraybackslash}p{5.4cm}>{\raggedright\arraybackslash}p{5.1cm}c@{}}
+\toprule
+\textbf{Thành viên} & \textbf{Công việc Code, Thuật toán \& Thực nghiệm} & \textbf{Công việc Báo cáo \& Thuyết trình} & \textbf{Hoàn thành} \\
+\midrule
+\textbf{Nguyễn Xuân Tường} &
+\begin{itemize}
+    \setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}\setlength{\leftmargin}{1em}
+    \item Xây dựng \texttt{src/graph\_loader.py} đọc chuẩn Matrix Market (\texttt{.mtx}) và Harwell--Boeing (\texttt{.txt}, \texttt{.rb}); thu thập 10 đồ thị chuẩn.
+    \item Cài đặt module cận mức 1 \texttt{src/bounds.py} (cận trên $UB$ theo $\Delta(G), \delta(G)$ và cận dưới tham lam $LB$).
+    \item Cài đặt chiến lược Binary Search, Incremental Search và hàm kiểm chứng nghiệm độc lập \texttt{verify\_solution} trong \texttt{src/solver.py}.
+    \item Viết unit test \texttt{test\_bounds.py}, \texttt{test\_graph\_loader.py} và kiểm thử chéo nghiệm.
+\end{itemize} &
+\begin{itemize}
+    \setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}\setlength{\leftmargin}{1em}
+    \item Khởi tạo khung LaTeX chuẩn Elsevier (\texttt{cas-sc}); biên tập Abstract, \textit{Data Availability}, Tài liệu tham khảo và Phụ lục.
+    \item Soạn \textbf{Chương 1} (Tổng quan ABP, định nghĩa, đối ngẫu Bandwidth, chứng minh NP-hard).
+    \item Soạn \textbf{Chương 3} (Chuyển đổi tối ưu--quyết định, cận mức 1, sơ đồ khối TikZ Binary \& Incremental Search).
+    \item Thiết kế Slide Phần 1 và thuyết trình mở đầu.
+\end{itemize} &
+100\% \\
+\midrule
+\textbf{Hoàng Lâm Tùng} &
+\begin{itemize}
+    \setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}\setlength{\leftmargin}{1em}
+    \item Cài đặt \texttt{src/sat\_encoder.py}: Direct Encoding ($x_{v,p}$), ràng buộc song ánh, khoảng cách và AMO (\texttt{pairwise}, \texttt{seqcounter}, \texttt{commander}) qua \texttt{CardEnc}.
+    \item Tích hợp pipeline SAT Solver (\texttt{cadical153}, \texttt{kissat}), xuất/đọc DIMACS trong \texttt{src/solver.py}.
+    \item Xây dựng mô hình đối chuẩn \texttt{src/cp\_solver.py} bằng Google OR-Tools CP-SAT (\texttt{AddAllDifferent}, \texttt{AddAbsEquality}).
+\end{itemize} &
+\begin{itemize}
+    \setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}\setlength{\leftmargin}{1em}
+    \item Soạn \textbf{Chương 2} (Ứng dụng thực tế: phân bổ tần số, VLSI crosstalk, lập lịch TDMA, bảo mật dữ liệu).
+    \item Soạn \textbf{Chương 4 (Mục 4.1, 4.2, 4.5)}: Chi tiết Direct Encoding, AMO nâng cao và mô hình CP-SAT.
+    \item Tổng hợp bảng số liệu thực nghiệm đối chuẩn trong \textbf{Chương 5}.
+    \item Thiết kế Slide Phần 2 và thuyết trình kỹ thuật.
+\end{itemize} &
+100\% \\
+\midrule
+\textbf{Doãn Duy Lợi} &
+\begin{itemize}
+    \setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}\setlength{\leftmargin}{1em}
+    \item Cài đặt \texttt{src/scl\_encoder.py}: Staircase SCL Encoding theo Truong et al.~(2025) (SCAMO cửa sổ trượt, khối AMO/AMZ, tái sử dụng bit) và kỹ thuật Symmetry Breaking.
+    \item Xây dựng CLI \texttt{main.py} và pipeline \texttt{benchmark.py} với \textbf{Hard Timeout đa tiến trình}, theo dõi nghiệm \textit{anytime} (\texttt{on\_best\_found}), hỗ trợ \texttt{--merge}.
+    \item Xây dựng \texttt{src/visualizer.py} xuất sơ đồ 1D và 3 biểu đồ thực nghiệm bằng thư viện \texttt{cnsplots}.
+    \item Thiết lập CI/CD (\texttt{ci.yml}), hoàn thiện \texttt{README.md}, chạy benchmark toàn diện (Direct, SCL, CP-SAT) trên 10 đồ thị và viết test \texttt{test\_encoders.py}, \texttt{test\_cp\_solver.py}, \texttt{test\_solver.py}, \texttt{test\_visualizer.py}, \texttt{test\_cli.py}.
+\end{itemize} &
+\begin{itemize}
+    \setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}\setlength{\leftmargin}{1em}
+    \item Soạn \textbf{Chương 4 (Mục 4.3, 4.4)}: Cơ sở toán học, chứng minh Định lý 1 \& 2 về Symmetry Breaking và Staircase SCL Encoding.
+    \item Soạn \textbf{Chương 5} (Đặc tả dữ liệu Harwell--Boeing, môi trường, đề cương thực nghiệm, phân tích biểu đồ \texttt{cnsplots}, hướng phát triển) và \textbf{Chương 6} (Kết luận).
+    \item Rà soát, hiệu đính báo cáo; thiết kế Slide Phần 3, thuyết trình kết quả và demo chương trình.
+\end{itemize} &
+100\% \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \end{document}
 

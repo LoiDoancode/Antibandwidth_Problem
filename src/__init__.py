@@ -1,4 +1,4 @@
-"""Antibandwidth Problem Solver package."""
+"""Gói trình giải Bài toán Antibandwidth (Antibandwidth Problem)."""
 
 from .bounds import compute_greedy_lower_bound, compute_level1_bounds, compute_upper_bound
 from .graph_loader import load_graph, GraphLoader, resolve_graph_path

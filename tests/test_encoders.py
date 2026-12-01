@@ -17,7 +17,6 @@ class TestDirectEncoder:
         encoder = AntibandwidthSATEncoder(G)
         n = 4
 
-        # Test index mapping formula: v * n + p
         for v in range(n):
             for p in range(1, n + 1):
                 lit = encoder.var(v, p)
@@ -31,10 +30,7 @@ class TestDirectEncoder:
         encoder = AntibandwidthSATEncoder(G, break_symmetry=False)
         cnf = encoder.encode(k=2)
 
-        # Must have clauses for ALO, AMO, and edge distances
         assert len(cnf.clauses) > 0
-        # Check ALO: each vertex has at least one position
-        # For n=4, ALO clauses have length 4
         alo_clauses = [c for c in cnf.clauses if len(c) == 4 and all(x > 0 for x in c)]
         assert len(alo_clauses) == 4
 
@@ -46,16 +42,11 @@ class TestDirectEncoder:
         enc_sym = AntibandwidthSATEncoder(G, break_symmetry=True)
         cnf_sym = enc_sym.encode(k=2)
 
-        # Symmetry breaking eliminates assignments where pivot > ceil(n/2)
         assert len(cnf_sym.clauses) > len(cnf_no_sym.clauses)
 
     def test_decode_model(self):
         G = nx.path_graph(3)
         encoder = AntibandwidthSATEncoder(G)
-        # Model representing: v0 -> 1, v1 -> 3, v2 -> 2
-        # v0, pos1: 0*3 + 1 = 1
-        # v1, pos3: 1*3 + 3 = 6
-        # v2, pos2: 2*3 + 2 = 8
         model = [1, 6, 8]
         labeling = encoder.decode_model(model)
         assert labeling == {0: 1, 3: 2, 1: 3} or labeling == {0: 1, 1: 3, 2: 2}
@@ -94,7 +85,6 @@ class TestDirectEncoder:
 
     @pytest.mark.parametrize("amo_encoding", ["seqcounter", "commander", "totalizer", "ladder", "bitwise"])
     def test_advanced_amo_encodings_clauses_and_vars(self, amo_encoding, tmp_path):
-        # For n = 10, pairwise AMO needs 2 * 10 * 45 = 900 clauses
         G = nx.path_graph(10)
         enc_pw = AntibandwidthSATEncoder(G, break_symmetry=True, amo_encoding="pairwise")
         enc_adv = AntibandwidthSATEncoder(G, break_symmetry=True, amo_encoding=amo_encoding)
@@ -106,7 +96,6 @@ class TestDirectEncoder:
         assert cnf_adv.nv == stats_adv["num_variables"]
         assert stats_adv["aux_variables"] > 0
         assert stats_adv["total_clauses"] == len(cnf_adv.clauses)
-        # Sequential Counter and Commander strictly reduce AMO clause count vs Pairwise at n=10
         if amo_encoding in ("seqcounter", "commander"):
             assert (
                 stats_adv["amo_vertex_clauses"] + stats_adv["amo_position_clauses"]
@@ -162,7 +151,6 @@ class TestSCLEncoder:
         assert scl_res["optimal_k"] == 5
         assert scl_res["verified"] is True
 
-        # Verify SCL produces significantly fewer clauses than Direct Pairwise at k=5
         scl_clauses = len(AntibandwidthSCLEncoder(g).encode(5).clauses)
         direct_clauses = len(AntibandwidthSATEncoder(g, amo_encoding="pairwise").encode(5).clauses)
         assert scl_clauses < direct_clauses

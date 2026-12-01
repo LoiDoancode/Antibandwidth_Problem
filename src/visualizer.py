@@ -1,4 +1,4 @@
-"""Visualization module for Antibandwidth Problem (ABP)"""
+"""Mô-đun trực quan hóa cho Bài toán Antibandwidth (ABP)"""
 
 from typing import Dict, List, Optional, Tuple, Any
 from pathlib import Path
@@ -24,7 +24,7 @@ except ImportError:
 
 
 def print_ascii_linear_layout(n: int, edges: List[Tuple[int, int]], labeling: Dict[int, int], k: int) -> None:
-    """Prints a clean ASCII representation of the 1D linear layout in the terminal."""
+    """In biểu diễn ASCII rõ ràng của bố cục tuyến tính 1D trên terminal."""
     pos_to_vertex = {p: v for v, p in labeling.items()}
     print("\n" + "=" * 65)
     print(f" LINEAR ANTIBANDWIDTH LAYOUT (Target k = {k})")
@@ -38,7 +38,6 @@ def print_ascii_linear_layout(n: int, edges: List[Tuple[int, int]], labeling: Di
     print(nodes_line)
     print("-" * len(header))
 
-    # Print edge distances
     print("\nEdge Distances (|f(u) - f(v)| >= k):")
     critical_edges = []
     for u, v in sorted(edges):
@@ -65,7 +64,6 @@ def visualize_antibandwidth_labeling(
     n = graph.number_of_nodes()
     edges = list(graph.edges())
 
-    # Always print ASCII layout to console
     print_ascii_linear_layout(n, edges, labeling, k)
 
     if not HAS_MATPLOTLIB:
@@ -78,22 +76,16 @@ def visualize_antibandwidth_labeling(
         except Exception:
             pass
 
-    # Create figure with 2 subplots
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(16, 7))
     if title is None:
         title = f"Antibandwidth Problem Solution: B*(G) = {k} (n = {n}, m = {len(edges)})"
     fig.suptitle(title, fontsize=14, fontweight="bold", y=0.98)
 
-    # -------------------------------------------------------------
-    # Subplot 1: Network graph layout
-    # -------------------------------------------------------------
     pos_layout = nx.circular_layout(graph) if n <= 15 else nx.spring_layout(graph, seed=42)
 
-    # Node colors based on position
     node_positions = [labeling.get(node, 1) for node in graph.nodes()]
     node_labels = {node: f"v{node}\n[{labeling.get(node, '?')}]" for node in graph.nodes()}
 
-    # Separate normal edges and bottleneck (critical) edges
     critical_edges = []
     normal_edges = []
     edge_labels = {}
@@ -106,7 +98,6 @@ def visualize_antibandwidth_labeling(
         else:
             normal_edges.append((u, v))
 
-    # Draw nodes
     nodes_collection = nx.draw_networkx_nodes(
         graph,
         pos_layout,
@@ -119,7 +110,6 @@ def visualize_antibandwidth_labeling(
     )
     nx.draw_networkx_labels(graph, pos_layout, labels=node_labels, ax=ax1, font_size=9, font_weight="bold")
 
-    # Draw normal edges
     nx.draw_networkx_edges(
         graph,
         pos_layout,
@@ -129,7 +119,6 @@ def visualize_antibandwidth_labeling(
         width=1.5,
         alpha=0.7,
     )
-    # Draw critical edges (bottleneck distance == k)
     if critical_edges:
         nx.draw_networkx_edges(
             graph,
@@ -142,7 +131,6 @@ def visualize_antibandwidth_labeling(
             label=f"Critical Edge (dist = {k})",
         )
 
-    # Edge distance labels
     nx.draw_networkx_edge_labels(graph, pos_layout, edge_labels=edge_labels, ax=ax1, font_size=8, font_color="darkblue")
 
     cbar = plt.colorbar(nodes_collection, ax=ax1, fraction=0.046, pad=0.04)
@@ -150,34 +138,27 @@ def visualize_antibandwidth_labeling(
     ax1.set_title("Graph Representation (Red = Bottleneck Edges)", fontsize=11, fontweight="semibold")
     ax1.axis("off")
 
-    # -------------------------------------------------------------
-    # Subplot 2: 1D Linear Permutation Layout with Arcs
-    # -------------------------------------------------------------
     ax2.set_xlim(0, n + 1)
-    # Determine vertical height needed for largest arc
     max_dist = max([abs(labeling[u] - labeling[v]) for u, v in edges], default=1)
     ax2.set_ylim(-1.5, max(4.0, (max_dist / 2) * 0.75 + 1.0))
 
-    # Draw baseline axis
     ax2.axhline(0, color="black", linewidth=1.2, zorder=1)
     ax2.set_xticks(range(1, n + 1))
     ax2.set_xlabel("Linear Position p in {1, ..., n}", fontsize=10, fontweight="bold")
     ax2.set_yticks([])
 
-    # Place vertices on line
     for v in graph.nodes():
         p = labeling[v]
         ax2.scatter(p, 0, s=350, zorder=5, color=plt.cm.coolwarm((p - 1) / max(1, n - 1)), edgecolors="black", linewidth=1.5)
         ax2.text(p, -0.6, f"v{v}", ha="center", va="top", fontsize=9, fontweight="bold")
 
-    # Draw curved arcs for edges
     for u, v in edges:
         p_u = labeling[u]
         p_v = labeling[v]
         d = abs(p_u - p_v)
         center_x = (p_u + p_v) / 2.0
         width = d
-        height = d * 0.6  # Height proportional to distance
+        height = d * 0.6
 
         is_crit = (d == k)
         edge_color = "red" if is_crit else "navy"
@@ -196,7 +177,6 @@ def visualize_antibandwidth_labeling(
             zorder=3,
         )
         ax2.add_patch(arc)
-        # Label distance at top of arc
         ax2.text(center_x, height / 2 + 0.1, f"d={d}", ha="center", va="bottom", fontsize=7.5, color=edge_color, alpha=0.85)
 
     ax2.set_title(f"1D Embedding: All Edge Spans >= {k}", fontsize=11, fontweight="semibold")
@@ -219,7 +199,7 @@ def visualize_antibandwidth_labeling(
 
 
 def _is_record_oom(d: Dict[str, Any]) -> bool:
-    """Helper to detect whether a benchmark entry encountered Out-Of-Memory (OOM)."""
+    """Hàm hỗ trợ phát hiện xem một bản ghi benchmark có gặp lỗi Hết Bộ Nhớ (OOM) hay không."""
     opt_k = str(d.get("optimal_k", "")).strip().upper()
     status = str(d.get("status", "")).strip().upper()
     if "OOM" in opt_k or "OOM" in status:
@@ -237,20 +217,20 @@ def visualize_benchmark_comparison(
     show: bool = False,
     log_scale: bool = True,
 ) -> bool:
-    """Plot comparative benchmark metrics across different algorithms / configurations.
+    """Vẽ biểu đồ so sánh các chỉ số benchmark giữa các thuật toán / cấu hình khác nhau.
 
     Args:
-        benchmark_data: List of dicts, each with keys:
+        benchmark_data: Danh sách các dict, mỗi dict chứa các khóa:
             ['graph', 'config', 'time', 'clauses', 'optimal_k', ...]
-        metric: 'time' (Execution seconds) or 'clauses' (Number of CNF clauses).
-        title: Optional custom plot title.
-        save_path: Path to save the image (e.g., 'benchmark_results.png').
-        show: If True, opens GUI window.
-        log_scale: If True (default), uses logarithmic scale on the y-axis to
-            prevent huge instances (like nos3) from squishing smaller test instances.
+        metric: 'time' (Thời gian thực thi tính bằng giây) hoặc 'clauses' (Số lượng mệnh đề CNF).
+        title: Tiêu đề biểu đồ tùy chọn.
+        save_path: Đường dẫn lưu tệp ảnh (ví dụ: 'benchmark_results.png').
+        show: Nếu True, mở cửa sổ GUI hiển thị biểu đồ.
+        log_scale: Nếu True (mặc định), sử dụng thang đo logarit trên trục y để
+            tránh các bộ test lớn (như nos3) làm ép dẹt các bộ test nhỏ hơn.
 
     Returns:
-        True if plot saved/shown successfully.
+        True nếu lưu/hiển thị biểu đồ thành công.
     """
     if not HAS_MATPLOTLIB:
         print("[Warning] matplotlib is required for benchmark plots. Run: pip install matplotlib")
@@ -270,7 +250,6 @@ def visualize_benchmark_comparison(
     import matplotlib.patches as mpatches
     import matplotlib.ticker as ticker
 
-    # Group by graph and configuration (ordered by vertex count n descending: largest to smallest)
     graph_to_n = {d["graph"]: int(d.get("n", 0)) for d in benchmark_data}
     graphs = sorted(list(set(d["graph"] for d in benchmark_data)), key=lambda g: (-graph_to_n.get(g, 0), g))
     configs = sorted(list(set(d["config"] for d in benchmark_data)))
@@ -302,7 +281,6 @@ def visualize_benchmark_comparison(
         "#bcbd22", "#dbdb8d", "#17becf", "#9edae5"
     ]
 
-    # Configure Y-axis scaling (Logarithmic vs Linear)
     all_positive = [
         val for cfg in configs for val, oom in zip(data_matrix[cfg], oom_matrix[cfg])
         if not oom and val > 0
@@ -466,13 +444,13 @@ def visualize_speedup_comparison(
     save_path: Optional[str] = None,
     show: bool = False,
 ) -> bool:
-    """Plot speedup ratio (Time_NoSym / Time_Sym) achieved by Symmetry Breaking.
+    """Vẽ biểu đồ tỉ lệ tăng tốc (Time_NoSym / Time_Sym) đạt được nhờ Phá đối xứng (Symmetry Breaking).
 
     Args:
-        benchmark_data: List of benchmark dicts containing 'graph', 'encoding', 'solver', 'symmetry', 'time'.
-        title: Plot title.
-        save_path: Destination path for saved image.
-        show: If True, opens GUI window.
+        benchmark_data: Danh sách các dict benchmark chứa 'graph', 'encoding', 'solver', 'symmetry', 'time'.
+        title: Tiêu đề biểu đồ.
+        save_path: Đường dẫn đích để lưu ảnh.
+        show: Nếu True, mở cửa sổ GUI hiển thị biểu đồ.
     """
     if not HAS_MATPLOTLIB:
         return False
@@ -486,7 +464,6 @@ def visualize_speedup_comparison(
     import numpy as np
     import matplotlib.patches as mpatches
 
-    # Group times and OOM flags by (graph, encoding, solver) -> {True: (time, oom), False: (time, oom)}
     grouped: Dict[Tuple[str, str, str], Dict[bool, Tuple[float, bool]]] = {}
     for d in benchmark_data:
         g = d["graph"]
@@ -503,7 +480,6 @@ def visualize_speedup_comparison(
             grouped[key] = {}
         grouped[key][sym] = (float(d["time"]), oom)
 
-    # Compute speedup ratio
     speedup_records = []
     for (g, enc, solv), times in grouped.items():
         if True in times and False in times:
@@ -542,9 +518,9 @@ def visualize_speedup_comparison(
         "direct_pairwise_cadical153": "#d95f02",
         "direct_commander_cadical153": "#2ecc71",
         "direct_seqcounter_cadical153": "#f39c12",
-        "scl_cadical153": "#1b9e77",      # Xanh luc / Teal
-        "direct_cadical153": "#d95f02",   # Cam do / Orange
-        "cpsat_cpsat": "#7570b3",         # Tim / Purple
+        "scl_cadical153": "#1b9e77",
+        "direct_cadical153": "#d95f02",
+        "cpsat_cpsat": "#7570b3",
     }
     fallback_colors = ["#2b5c8f", "#d95f02", "#1b9e77", "#7570b3", "#e7298a", "#66a61e"]
 

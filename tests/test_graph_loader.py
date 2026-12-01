@@ -11,7 +11,6 @@ class TestGraphLoader:
     """Tests for loading various graph format benchmarks."""
 
     def test_load_coordinate_format(self):
-        # Create a temporary coordinate format graph file
         content = """%%MatrixMarket matrix coordinate pattern symmetric
 4 4 3
 1 2
