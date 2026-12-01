@@ -1,7 +1,7 @@
-"""SAT Encoder for the Antibandwidth Problem (ABP).
+"""Bộ mã hóa SAT cho Bài toán Antibandwidth (ABP).
 
-Encodes the problem of finding a bijective labeling f: V -> {1, ..., n}
-such that for every edge (u, v) in E, |f(u) - f(v)| >= k into CNF.
+Mã hóa bài toán tìm phép gán nhãn song ánh f: V -> {1, ..., n}
+sao cho với mọi cạnh (u, v) trong E, |f(u) - f(v)| >= k thành công thức CNF.
 """
 
 from typing import Any, Dict, List, Optional, Tuple, Set
@@ -13,7 +13,6 @@ try:
     HAS_PYSAT_CARD = True
 except ImportError:
     HAS_PYSAT_CARD = False
-    # Minimal fallback CNF container if python-sat is not installed yet
     class CNF:
         def __init__(self):
             self.clauses = []
@@ -46,7 +45,7 @@ SUPPORTED_AMO_ENCODINGS = (
 
 
 class AntibandwidthSATEncoder:
-    """Encodes the Antibandwidth decision problem for a graph G and target k into CNF."""
+    """Mã hóa bài toán quyết định Antibandwidth cho đồ thị G và ngưỡng k mục tiêu thành CNF."""
 
     def __init__(
         self,
@@ -56,14 +55,14 @@ class AntibandwidthSATEncoder:
     ):
         """
         Args:
-            graph: Undirected NetworkX graph.
-            break_symmetry: If True, adds symmetry-breaking constraints to eliminate
-                            reflection symmetry (f(v) vs n + 1 - f(v)).
-            amo_encoding: At-Most-One constraint encoding for bijectivity:
-                          'pairwise' (O(n^2) clauses per constraint, no aux vars),
-                          'seqcounter' (Sequential Counter via PySAT CardEnc, O(n) clauses),
-                          'commander' (Commander grouping AMO, O(n) clauses),
-                          'totalizer', 'ladder', or 'bitwise' (via PySAT CardEnc).
+            graph: Đồ thị vô hướng NetworkX.
+            break_symmetry: Nếu True, thêm các ràng buộc phá đối xứng để loại bỏ
+                            tính đối xứng phản xạ (f(v) và n + 1 - f(v)).
+            amo_encoding: Phương pháp mã hóa ràng buộc At-Most-One cho tính song ánh:
+                          'pairwise' (O(n^2) mệnh đề mỗi ràng buộc, không có biến phụ),
+                          'seqcounter' (Sequential Counter qua PySAT CardEnc, O(n) mệnh đề),
+                          'commander' (phân nhóm Commander AMO, O(n) mệnh đề),
+                          'totalizer', 'ladder', hoặc 'bitwise' (qua PySAT CardEnc).
         """
         amo_key = amo_encoding.lower()
         if amo_key not in SUPPORTED_AMO_ENCODINGS:
@@ -78,18 +77,15 @@ class AntibandwidthSATEncoder:
         self.break_symmetry = break_symmetry
         self.amo_encoding = amo_key
 
-        # Map graph nodes to internal 0-based indices [0, n-1] for robustness
         self.node_to_idx = {node: idx for idx, node in enumerate(self.nodes)}
         self.idx_to_node = {idx: node for idx, node in enumerate(self.nodes)}
 
-        # Internal edges stored as pairs of indices in [0, n-1]
         self.edges = [
             (self.node_to_idx[u], self.node_to_idx[v])
             for u, v in graph.edges()
             if u in self.node_to_idx and v in self.node_to_idx
         ]
 
-        # Pick vertex with highest degree for symmetry breaking
         if self.n > 0:
             degrees = dict(graph.degree())
             self.pivot_node = max(degrees, key=degrees.get)
@@ -99,16 +95,16 @@ class AntibandwidthSATEncoder:
             self.pivot_vertex = 0
 
     def var(self, v: int, p: int) -> int:
-        """Map vertex v in [0, n-1] and position p in [1, n] to a 1-based SAT variable.
+        """Ánh xạ đỉnh v trong [0, n-1] và vị trí p trong [1, n] sang biến SAT đánh số từ 1.
 
-        Index formula: v * n + p
+        Công thức chỉ số: v * n + p
         """
         assert 0 <= v < self.n, f"Vertex {v} out of range [0, {self.n - 1}]"
         assert 1 <= p <= self.n, f"Position {p} out of range [1, {self.n}]"
         return v * self.n + p
 
     def decode_var(self, lit: int) -> Tuple[int, int]:
-        """Convert a positive SAT variable back to (vertex_index, position)."""
+        """Chuyển đổi một biến SAT dương ngược lại thành cặp (vertex_index, position)."""
         idx = abs(lit) - 1
         v = idx // self.n
         p = (idx % self.n) + 1
@@ -116,14 +112,14 @@ class AntibandwidthSATEncoder:
 
     @staticmethod
     def _add_pairwise_amo(cnf: CNF, lits: List[int]) -> None:
-        """Add pairwise At-Most-One clauses for a literal list: O(m^2) clauses, 0 aux vars."""
+        """Thêm các mệnh đề At-Most-One theo từng cặp cho danh sách literal: O(m^2) mệnh đề, 0 biến phụ."""
         m = len(lits)
         for i in range(m):
             for j in range(i + 1, m):
                 cnf.append([-lits[i], -lits[j]])
 
     def _add_commander_amo(self, cnf: CNF, lits: List[int], top_id: int, group_size: int = 3) -> int:
-        """Add Commander At-Most-One encoding (Klieber & Kwon, 2007): O(m) clauses & aux vars."""
+        """Thêm mã hóa Commander At-Most-One (Klieber & Kwon, 2007): O(m) mệnh đề và biến phụ."""
         if len(lits) <= group_size:
             self._add_pairwise_amo(cnf, lits)
             return top_id
@@ -139,9 +135,7 @@ class AntibandwidthSATEncoder:
             cmd = top_id
             commanders.append(cmd)
 
-            # At most one literal in the group can be True
             self._add_pairwise_amo(cnf, group)
-            # cmd <=> OR(group): (x -> cmd) and (cmd -> OR(group))
             for lit in group:
                 cnf.append([-lit, cmd])
             cnf.append([-cmd] + group)
@@ -149,7 +143,7 @@ class AntibandwidthSATEncoder:
         return self._add_commander_amo(cnf, commanders, top_id, group_size=group_size)
 
     def _add_amo(self, cnf: CNF, lits: List[int], top_id: int) -> int:
-        """Encode At-Most-One constraint on `lits` using the configured `amo_encoding`."""
+        """Mã hóa ràng buộc At-Most-One trên `lits` bằng phương pháp `amo_encoding` đã cấu hình."""
         if len(lits) <= 1:
             return top_id
 
@@ -182,13 +176,13 @@ class AntibandwidthSATEncoder:
         return max(top_id, card_cnf.nv)
 
     def encode(self, k: int) -> CNF:
-        """Construct the CNF formula for the antibandwidth target k.
+        """Xây dựng công thức CNF cho ngưỡng antibandwidth k mục tiêu.
 
         Args:
-            k: The desired minimum bandwidth distance between adjacent vertices.
+            k: Khoảng cách băng thông tối thiểu mong muốn giữa các đỉnh kề nhau.
 
         Returns:
-            CNF formula object.
+            Đối tượng công thức CNF.
         """
         cnf = CNF()
         n = self.n
@@ -198,29 +192,17 @@ class AntibandwidthSATEncoder:
 
         top_id = n * n
 
-        # -------------------------------------------------------------
-        # 1. Bijective mapping constraints
-        # -------------------------------------------------------------
-        # 1a. At-least-one (ALO) position for each vertex v
         for v in range(n):
             cnf.append([self.var(v, p) for p in range(1, n + 1)])
 
-        # 1b. At-most-one (AMO) position for each vertex v
         for v in range(n):
             vertex_lits = [self.var(v, p) for p in range(1, n + 1)]
             top_id = self._add_amo(cnf, vertex_lits, top_id)
 
-        # 1c. At-most-one (AMO) vertex for each position p
         for p in range(1, n + 1):
             pos_lits = [self.var(u, p) for u in range(n)]
             top_id = self._add_amo(cnf, pos_lits, top_id)
 
-        # -------------------------------------------------------------
-        # 2. Antibandwidth Distance Constraints:
-        # For each edge (u, v) in E: |p(u) - p(v)| >= k
-        # Equivalent to: NOT (u at p AND v at q) whenever |p - q| < k
-        # When k <= 1, |p(u) - p(v)| >= 1 is trivially satisfied by AMO.
-        # -------------------------------------------------------------
         if k > 1:
             for u, v in self.edges:
                 for p in range(1, n + 1):
@@ -230,12 +212,6 @@ class AntibandwidthSATEncoder:
                         if p != q:
                             cnf.append([-self.var(u, p), -self.var(v, q)])
 
-        # -------------------------------------------------------------
-        # 3. Symmetry Breaking Constraints (Optional):
-        # Antibandwidth is symmetric under reflection p -> (n + 1 - p).
-        # We enforce pivot vertex to be placed in the first half:
-        # pos(pivot) <= ceil(n / 2)
-        # -------------------------------------------------------------
         if self.break_symmetry and n >= 2:
             half = (n + 1) // 2
             for p in range(half + 1, n + 1):
@@ -245,7 +221,7 @@ class AntibandwidthSATEncoder:
         return cnf
 
     def decode_model(self, model: List[int]) -> Dict[Any, int]:
-        """Decode a satisfying SAT assignment into a labeling dictionary {node: position}."""
+        """Giải mã một phép gán SAT thỏa mãn thành từ điển gán nhãn {node: position}."""
         labeling = {}
         for lit in model:
             if 0 < lit <= self.n * self.n:
@@ -255,10 +231,10 @@ class AntibandwidthSATEncoder:
         return labeling
 
     def get_stats(self, k: int) -> Dict[str, Any]:
-        """Compute counts of variables and clauses for target k.
+        """Tính số lượng biến và mệnh đề cho ngưỡng k mục tiêu.
 
         Returns:
-            Dictionary with breakdown of variables and clauses.
+            Từ điển thống kê chi tiết số lượng biến và mệnh đề.
         """
         n = self.n
         base_vars = n * n
@@ -306,10 +282,9 @@ class AntibandwidthSATEncoder:
         }
 
     def export_dimacs(self, k: int, filepath: str) -> None:
-        """Export the CNF formula for target k directly to a DIMACS file."""
+        """Xuất công thức CNF cho ngưỡng k mục tiêu trực tiếp ra tệp DIMACS."""
         cnf = self.encode(k)
 
-        # If python-sat CNF has built-in to_file, use it directly without double-opening
         if hasattr(cnf, "to_file"):
             cnf.to_file(filepath)
             return

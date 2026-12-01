@@ -1,8 +1,8 @@
-"""Solver for Antibandwidth Problem using SAT and Binary / Incremental Search.
+"""Bộ giải cho Bài toán Antibandwidth sử dụng SAT và Tìm kiếm Nhị phân / Tịnh tiến.
 
-Orchestrates the SAT encoding (Direct Encoding / Staircase SCL Encoding) and search
-to find the optimal Antibandwidth B*(G) = max_f min_{(u, v) in E} |f(u) - f(v)|.
-Supports internal PySAT engine (CaDiCaL 1.5.3) and external solvers (Kissat).
+Điều phối quá trình mã hóa SAT (Direct Encoding / Staircase SCL Encoding) và tìm kiếm
+để tìm giá trị Antibandwidth tối ưu B*(G) = max_f min_{(u, v) in E} |f(u) - f(v)|.
+Hỗ trợ bộ giải PySAT nội bộ (CaDiCaL 1.5.3) và các bộ giải ngoài (Kissat).
 """
 
 import os
@@ -18,7 +18,6 @@ from .bounds import compute_level1_bounds
 from .sat_encoder import AntibandwidthSATEncoder
 from .scl_encoder import AntibandwidthSCLEncoder
 
-# Try importing PySAT solvers
 try:
     from pysat.solvers import Solver as PySATSolver
     HAS_PYSAT = True
@@ -27,7 +26,7 @@ except ImportError:
 
 
 class AntibandwidthSolver:
-    """Solves the Antibandwidth Problem (ABP) using SAT-based Binary Search."""
+    """Giải Bài toán Antibandwidth (ABP) bằng Tìm kiếm Nhị phân dựa trên SAT."""
 
     def __init__(
         self,
@@ -44,15 +43,15 @@ class AntibandwidthSolver:
     ):
         """
         Args:
-            graph: Undirected graph with vertices 0..n-1.
-            solver_name: Name of PySAT solver (default: 'cadical153').
-            encoding: 'direct' (Direct Encoding) or 'scl' (Staircase SCL Encoding).
-            amo_encoding: AMO encoding for Direct Encoding ('pairwise', 'seqcounter',
+            graph: Đồ thị vô hướng với các đỉnh 0..n-1.
+            solver_name: Tên bộ giải PySAT (mặc định: 'cadical153').
+            encoding: 'direct' (Direct Encoding) hoặc 'scl' (Staircase SCL Encoding).
+            amo_encoding: Phương pháp mã hóa AMO cho Direct Encoding ('pairwise', 'seqcounter',
                           'commander', 'totalizer', 'ladder', 'bitwise').
-            break_symmetry: Enable symmetry breaking constraints.
-            external_solver: Path / command of external SAT solver binary (e.g. 'kissat').
-            verbose: Print step-by-step solver progress.
-            time_limit_seconds: Maximum total execution time in seconds.
+            break_symmetry: Bật các ràng buộc phá đối xứng.
+            external_solver: Đường dẫn / lệnh thực thi bộ giải SAT ngoài (ví dụ: 'kissat').
+            verbose: In tiến trình giải từng bước.
+            time_limit_seconds: Tổng thời gian thực thi tối đa tính bằng giây.
         """
         self.graph = graph
         self.n = graph.number_of_nodes()
@@ -66,7 +65,6 @@ class AntibandwidthSolver:
         self.on_clauses_generated = on_clauses_generated
         self.on_best_found = on_best_found
 
-        # Choose encoder based on configuration
         if self.encoding in ("scl", "staircase"):
             self.encoder = AntibandwidthSCLEncoder(graph, break_symmetry=break_symmetry)
         else:
@@ -77,7 +75,7 @@ class AntibandwidthSolver:
             )
 
     def check_sat_pysat(self, cnf, time_limit: Optional[float] = None) -> Tuple[bool, Optional[List[int]], float]:
-        """Solve CNF using PySAT backend with optional timeout support."""
+        """Giải CNF bằng backend PySAT với tùy chọn hỗ trợ giới hạn thời gian."""
         if not HAS_PYSAT:
             raise RuntimeError(
                 "python-sat (pysat) is not installed. Please run: pip install python-sat"
@@ -118,9 +116,9 @@ class AntibandwidthSolver:
         return is_sat, model, elapsed
 
     def check_sat_external(self, cnf, solver_cmd: str, time_limit: Optional[float] = None) -> Tuple[bool, Optional[List[int]], float]:
-        """Solve CNF using an external SAT solver executable (e.g. Kissat, CaDiCaL CLI).
+        """Giải CNF bằng tệp thực thi bộ giải SAT ngoài (ví dụ: Kissat, CaDiCaL CLI).
 
-        Exports CNF to temporary DIMACS file, calls the binary, parses DIMACS output.
+        Xuất CNF ra tệp DIMACS tạm thời, gọi tệp thực thi và phân tích kết quả đầu ra DIMACS.
         """
         start_time = time.perf_counter()
 
@@ -138,7 +136,6 @@ class AntibandwidthSolver:
         model = []
 
         try:
-            # Run external solver process
             proc = subprocess.run(
                 [solver_cmd, tmp_path],
                 stdout=subprocess.PIPE,
@@ -200,7 +197,7 @@ class AntibandwidthSolver:
         return is_sat, (model if is_sat else None), elapsed
 
     def check_sat(self, k: int, time_limit: Optional[float] = None) -> Tuple[bool, Optional[Dict[int, int]], float, int]:
-        """Check if there exists a valid labeling with antibandwidth >= k.
+        """Kiểm tra xem có tồn tại phép gán nhãn hợp lệ với antibandwidth >= k hay không.
 
         Returns:
             (is_sat, labeling_dict, solve_time_seconds, num_clauses)
@@ -222,18 +219,16 @@ class AntibandwidthSolver:
         return is_sat, labeling, elapsed, num_clauses
 
     def verify_solution(self, labeling: Dict[int, int], expected_k: int) -> Tuple[bool, int, Optional[str]]:
-        """Verify that a given labeling is valid and achieves minimum distance >= expected_k.
+        """Kiểm tra tính hợp lệ của phép gán nhãn và xác nhận khoảng cách tối thiểu đạt được >= expected_k.
 
         Returns:
             (is_valid, actual_min_dist, error_message)
         """
         n = self.n
-        # 1. Check permutation validity
         positions = list(labeling.values())
         if len(positions) != n or sorted(positions) != list(range(1, n + 1)):
             return False, 0, f"Labeling is not a valid permutation of 1..{n}"
 
-        # 2. Check edge distance
         min_dist = n
         for u, v in self.graph.edges():
             dist = abs(labeling[u] - labeling[v])
@@ -245,19 +240,19 @@ class AntibandwidthSolver:
         return True, min_dist, None
 
     def solve(self, method: str = "binary_search", use_bounds: bool = True) -> Dict[str, Any]:
-        """Find the optimal Antibandwidth B*(G).
+        """Tìm giá trị Antibandwidth tối ưu B*(G).
 
         Args:
-            method: 'binary_search', 'linear_search', or 'incremental'.
-            use_bounds: Use Level-1 LB (greedy) and UB (degree bounds) to narrow search.
+            method: 'binary_search', 'linear_search', hoặc 'incremental'.
+            use_bounds: Sử dụng cận dưới LB (tham lam) và cận trên UB (cận bậc) Mức-1 để thu hẹp khoảng tìm kiếm.
 
         Returns:
-            Dictionary containing:
-            - optimal_k: Optimal antibandwidth value
-            - labeling: Best vertex-to-position mapping
-            - total_time: Total elapsed seconds
-            - iterations: List of per-k search history
-            - verified: Boolean verification result
+            Từ điển chứa:
+            - optimal_k: Giá trị antibandwidth tối ưu
+            - labeling: Ánh xạ đỉnh sang vị trí tốt nhất
+            - total_time: Tổng thời gian thực thi (giây)
+            - iterations: Danh sách lịch sử tìm kiếm theo từng giá trị k
+            - verified: Kết quả kiểm chứng dạng boolean
         """
         supported_methods = ("binary_search", "linear_search", "incremental")
         if method not in supported_methods:
@@ -269,7 +264,6 @@ class AntibandwidthSolver:
         n = self.n
         m = self.graph.number_of_edges()
 
-        # Handle trivial corner cases
         if n <= 1:
             return {
                 "optimal_k": 0,
@@ -361,9 +355,9 @@ class AntibandwidthSolver:
                     best_labeling = labeling
                     if self.on_best_found and best_labeling is not None:
                         self.on_best_found(best_k, best_labeling, sum(it["clauses"] for it in iterations))
-                    low = mid + 1  # Search for larger antibandwidth
+                    low = mid + 1
                 else:
-                    high = mid - 1  # Target is too large, reduce upper bound
+                    high = mid - 1
 
         elif method == "linear_search":
             for k in range(high, low - 1, -1):
@@ -438,12 +432,10 @@ class AntibandwidthSolver:
                     if self.on_best_found and best_labeling is not None:
                         self.on_best_found(best_k, best_labeling, sum(it["clauses"] for it in iterations))
                 else:
-                    # As soon as k is UNSAT, best_k = k - 1 is guaranteed optimal
                     break
 
         total_time = time.perf_counter() - total_start
 
-        # Verification step
         is_valid, actual_min, err = (True, best_k, None)
         if best_labeling:
             is_valid, actual_min, err = self.verify_solution(best_labeling, best_k)
@@ -467,11 +459,11 @@ class AntibandwidthSolver:
         }
 
     def solve_binary_search(self) -> Tuple[int, Optional[Dict[int, int]], float]:
-        """Convenience method: run binary search and return (optimal_k, best_labeling, total_time)."""
+        """Phương thức tiện ích: chạy tìm kiếm nhị phân và trả về (optimal_k, best_labeling, total_time)."""
         res = self.solve(method="binary_search")
         return res["optimal_k"], res["labeling"], res["total_time"]
 
     def solve_linear_search(self) -> Tuple[int, Optional[Dict[int, int]], float]:
-        """Convenience method: run linear search and return (optimal_k, best_labeling, total_time)."""
+        """Phương thức tiện ích: chạy tìm kiếm tuyến tính và trả về (optimal_k, best_labeling, total_time)."""
         res = self.solve(method="linear_search")
         return res["optimal_k"], res["labeling"], res["total_time"]

@@ -1,13 +1,13 @@
-"""Constraint Programming (CP) Solver for Antibandwidth Problem using Google OR-Tools CP-SAT.
+"""Trình giải Lập trình Ràng buộc (CP) cho Bài toán Antibandwidth sử dụng Google OR-Tools CP-SAT.
 
-Implements the exact constraint programming formulation:
-- Integer variables pos[v] in {1, ..., n} representing the position of each vertex v in V.
-- Global AllDifferent constraint: AddAllDifferent([pos[v] for v in V]).
-- Absolute distance constraints for all edges (u, v) in E: |pos[u] - pos[v]| >= k.
-- Symmetry breaking constraint: pos[v0] <= ceil(n / 2) for pivot vertex v0 = argmax deg(v).
-- Dual modes:
-  1. Decision solving: check_sat(k) to determine if ABP(G, k) is feasible.
-  2. Direct optimization: solve() to maximize k = min_{(u, v) in E} |pos[u] - pos[v]|.
+Cài đặt mô hình lập trình ràng buộc chính xác:
+- Các biến nguyên pos[v] thuộc {1, ..., n} biểu diễn vị trí của mỗi đỉnh v trong V.
+- Ràng buộc toàn cục AllDifferent: AddAllDifferent([pos[v] for v in V]).
+- Ràng buộc khoảng cách tuyệt đối cho mọi cạnh (u, v) trong E: |pos[u] - pos[v]| >= k.
+- Ràng buộc phá vỡ đối xứng: pos[v0] <= ceil(n / 2) với đỉnh trụ v0 = argmax deg(v).
+- Hai chế độ hoạt động:
+  1. Giải bài toán quyết định: check_sat(k) để xác định ABP(G, k) có khả thi hay không.
+  2. Tối ưu hóa trực tiếp: solve() để cực đại hóa k = min_{(u, v) in E} |pos[u] - pos[v]|.
 """
 
 import math
@@ -25,7 +25,7 @@ except ImportError:
 
 
 class AntibandwidthCPSolver:
-    """Solves the Antibandwidth Problem (ABP) using Google OR-Tools CP-SAT."""
+    """Giải Bài toán Antibandwidth (ABP) bằng Google OR-Tools CP-SAT."""
 
     def __init__(
         self,
@@ -37,11 +37,11 @@ class AntibandwidthCPSolver:
     ):
         """
         Args:
-            graph: Undirected NetworkX graph with vertices 0..n-1.
-            break_symmetry: If True, restricts highest-degree vertex to pos <= ceil(n / 2).
-            time_limit_seconds: Maximum solving time per invocation.
-            num_workers: Number of parallel search workers for CP-SAT solver.
-            verbose: Enable verbose solver search logging.
+            graph: Đồ thị vô hướng NetworkX với các đỉnh 0..n-1.
+            break_symmetry: Nếu True, giới hạn đỉnh có bậc cao nhất ở pos <= ceil(n / 2).
+            time_limit_seconds: Thời gian giải tối đa cho mỗi lần gọi.
+            num_workers: Số luồng tìm kiếm song song cho bộ giải CP-SAT.
+            verbose: Bật ghi log chi tiết quá trình tìm kiếm của bộ giải.
         """
         if not HAS_ORTOOLS:
             raise ImportError(
@@ -56,7 +56,6 @@ class AntibandwidthCPSolver:
         self.num_workers = num_workers
         self.verbose = verbose
 
-        # Determine pivot vertex for symmetry breaking: argmax deg(v)
         if self.n > 0:
             degrees = dict(self.graph.degree())
             self.pivot_vertex = max(degrees.keys(), key=lambda v: degrees[v])
@@ -64,7 +63,7 @@ class AntibandwidthCPSolver:
             self.pivot_vertex = None
 
     def check_sat(self, target_k: int) -> Tuple[bool, Optional[Dict[int, int]], float, int]:
-        """Solve the decision problem ABP(G, target_k) using CP-SAT.
+        """Giải bài toán quyết định ABP(G, target_k) bằng CP-SAT.
 
         Returns:
             (is_feasible, labeling, elapsed_seconds, num_constraints)
@@ -76,11 +75,9 @@ class AntibandwidthCPSolver:
         model = cp_model.CpModel()
         pos_vars = {v: model.NewIntVar(1, n, f"pos_{v}") for v in self.graph.nodes()}
 
-        # 1. Bijectivity: All positions must be distinct
         model.AddAllDifferent(list(pos_vars.values()))
         num_constraints = 1
 
-        # 2. Distance constraints: |pos[u] - pos[v]| >= target_k for all (u, v) in E
         for u, v in self.graph.edges():
             diff = model.NewIntVar(-(n - 1), n - 1, f"diff_{u}_{v}")
             model.Add(diff == pos_vars[u] - pos_vars[v])
@@ -89,7 +86,6 @@ class AntibandwidthCPSolver:
             model.Add(abs_diff >= target_k)
             num_constraints += 3
 
-        # 3. Symmetry breaking: pos[v0] <= ceil(n / 2)
         if self.break_symmetry and self.pivot_vertex is not None:
             half = (n + 1) // 2
             model.Add(pos_vars[self.pivot_vertex] <= half)
@@ -116,7 +112,7 @@ class AntibandwidthCPSolver:
     def verify_solution(
         self, labeling: Optional[Dict[int, int]], expected_k: int
     ) -> Tuple[bool, int, Optional[str]]:
-        """Verify that a given labeling is a valid permutation and achieves min span >= expected_k.
+        """Kiểm chứng phép gán nhãn cho trước có phải là hoán vị hợp lệ và đạt khoảng cách nhỏ nhất >= expected_k hay không.
 
         Returns:
             (is_valid, actual_min_dist, error_message)
@@ -144,19 +140,19 @@ class AntibandwidthCPSolver:
         return True, min_dist, None
 
     def solve(self, method: str = "direct_optimize", use_bounds: bool = True) -> Dict[str, Any]:
-        """Find the optimal Antibandwidth B*(G).
+        """Tìm giá trị Antibandwidth tối ưu B*(G).
 
         Args:
-            method: 'direct_optimize' (CP-SAT objective maximization) or 'binary_search'.
-            use_bounds: Use Level-1 LB (greedy) and UB (degree bounds) to narrow search.
+            method: 'direct_optimize' (cực đại hóa hàm mục tiêu trực tiếp trong CP-SAT) hoặc 'binary_search'.
+            use_bounds: Sử dụng LB Cấp 1 (tham lam) và UB (cận theo bậc) để thu hẹp không gian tìm kiếm.
 
         Returns:
-            Dictionary containing:
-            - optimal_k: Optimal antibandwidth value
-            - labeling: Best vertex-to-position mapping
-            - total_time: Total elapsed seconds
-            - iterations: Search history
-            - verified: Verification boolean
+            Dictionary chứa:
+            - optimal_k: Giá trị antibandwidth tối ưu
+            - labeling: Ánh xạ đỉnh sang vị trí tốt nhất
+            - total_time: Tổng thời gian thực thi (giây)
+            - iterations: Lịch sử các bước tìm kiếm
+            - verified: Giá trị boolean kết quả kiểm chứng
         """
         n = self.n
         m = self.m
@@ -186,7 +182,7 @@ class AntibandwidthCPSolver:
             return self._solve_direct_optimize(use_bounds=use_bounds)
 
     def _solve_direct_optimize(self, use_bounds: bool = True) -> Dict[str, Any]:
-        """Solve ABP via direct objective maximization in CP-SAT."""
+        """Giải ABP bằng phương pháp cực đại hóa trực tiếp hàm mục tiêu trong CP-SAT."""
         n = self.n
         if use_bounds:
             bounds = compute_level1_bounds(self.graph)
@@ -212,7 +208,6 @@ class AntibandwidthCPSolver:
         pos_vars = {v: model.NewIntVar(1, n, f"pos_{v}") for v in self.graph.nodes()}
         model.AddAllDifferent(list(pos_vars.values()))
 
-        # Antibandwidth objective variable k in [k_lower, k_upper]
         k_var = model.NewIntVar(k_lower, k_upper, "k_antibandwidth")
 
         total_constraints = 1
@@ -278,7 +273,7 @@ class AntibandwidthCPSolver:
         }
 
     def _solve_binary_search(self, use_bounds: bool = True) -> Dict[str, Any]:
-        """Solve ABP via binary search over target k values."""
+        """Giải ABP bằng tìm kiếm nhị phân trên các giá trị mục tiêu k."""
         n = self.n
         if use_bounds:
             bounds = compute_level1_bounds(self.graph)

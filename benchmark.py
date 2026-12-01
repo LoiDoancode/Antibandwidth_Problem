@@ -9,7 +9,6 @@ import time
 from pathlib import Path
 from typing import Dict, List, Any
 
-# Ensure workspace root is in sys.path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from src.graph_loader import load_graph
@@ -214,7 +213,6 @@ def discover_graph_files(data_dir: str, recursive: bool = True) -> List[Path]:
 def run_benchmark():
     args = parse_args()
 
-    # Determine files to run
     if args.files:
         graph_files = []
         for p_str in args.files:
@@ -227,7 +225,6 @@ def run_benchmark():
             else:
                 graph_files.append(p)
     else:
-        # Default to diverse curated suite of Harwell-Boeing instances
         default_suite = [
             Path("data/instance/harwell-boeing_v2/jgl011.txt"),
             Path("data/instance/harwell-boeing_v2/can___24.txt"),
@@ -476,9 +473,6 @@ def run_benchmark():
                                 show=False,
                             )
 
-    # -------------------------------------------------------------
-    # Merge with existing CSV if requested
-    # -------------------------------------------------------------
     if args.merge and args.output_csv:
         new_graph_names = {r["graph"] for r in results}
         exclude_set = new_graph_names | set(args.drop_graphs)
@@ -487,9 +481,6 @@ def run_benchmark():
             print(f"\n[*] Merging {len(existing_rows)} existing rows from {args.output_csv} (excluded: {sorted(exclude_set)})")
             results = existing_rows + results
 
-    # -------------------------------------------------------------
-    # Output Summary Table
-    # -------------------------------------------------------------
     print("\n" + "=" * 95)
     print("                     BENCHMARK RESULTS SUMMARY")
     print("=" * 95)
@@ -501,7 +492,6 @@ def run_benchmark():
         print(f"{r['graph']:<15} | {r['config']:<25} | {k_str:<4} | {r['time']:<10.4f} | {r['clauses']:<10} | {status_str}")
     print("=" * 95)
 
-    # Export to CSV
     if args.output_csv and results:
         out_csv = Path(args.output_csv)
         keys = list(results[0].keys())
@@ -511,7 +501,6 @@ def run_benchmark():
             writer.writerows(results)
         print(f"\n[+] Tabular benchmark CSV exported to: {out_csv.resolve()}")
 
-    # Export to Markdown table
     if args.output_md and results:
         out_md = Path(args.output_md)
         with open(out_md, "w", encoding="utf-8") as f:
@@ -526,7 +515,6 @@ def run_benchmark():
                 )
         print(f"[+] Tabular benchmark Markdown exported to: {out_md.resolve()}")
 
-    # Generate comparative plots
     if args.plot_time and results:
         visualize_benchmark_comparison(
             benchmark_data=results,

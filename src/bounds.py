@@ -1,12 +1,12 @@
-"""Level-1 Lower Bound (LB) and Upper Bound (UB) utilities for the Antibandwidth Problem.
+"""Các tiện ích tính Cận dưới (LB) và Cận trên (UB) Cấp 1 (Level-1) cho Bài toán Antibandwidth.
 
-Provides fast, mathematically sound O(V^2) / O(V + E) bounds:
-- Upper Bound (UB):
-  1. Max-degree bound: k <= n - Delta(G)
-  2. Min-degree bound (when delta(G) >= 1): k <= floor((n + 1 - delta(G)) / 2)
-- Lower Bound (LB):
-  Fast greedy construction heuristic that produces a valid bijective labeling
-  and evaluates its exact minimum edge distance.
+Cung cấp các cận chặt chẽ về mặt toán học với độ phức tạp nhanh O(V^2) / O(V + E):
+- Cận trên (UB):
+  1. Cận theo bậc lớn nhất: k <= n - Delta(G)
+  2. Cận theo bậc nhỏ nhất (khi delta(G) >= 1): k <= floor((n + 1 - delta(G)) / 2)
+- Cận dưới (LB):
+  Heuristic xây dựng tham lam (greedy) chạy nhanh tạo ra một phép gán nhãn song ánh hợp lệ
+  và đánh giá chính xác khoảng cách cạnh nhỏ nhất của nó.
 """
 
 from typing import Any, Dict, List, Optional
@@ -14,19 +14,18 @@ import networkx as nx
 
 
 def compute_upper_bound(graph: nx.Graph) -> int:
-    """Compute a mathematically sound Level-1 upper bound on B*(G).
+    """Tính cận trên Cấp 1 (Level-1) chặt chẽ về mặt toán học cho B*(G).
 
     Args:
-        graph: Undirected NetworkX graph.
+        graph: Đồ thị vô hướng NetworkX.
 
     Returns:
-        Upper bound integer UB >= B*(G).
+        Số nguyên cận trên UB >= B*(G).
     """
     n = graph.number_of_nodes()
     if n <= 1:
         return 0
 
-    # Ignore any self-loops when counting distinct neighbors
     degrees = [sum(1 for u in graph.neighbors(v) if u != v) for v in graph.nodes()]
     max_deg = max(degrees, default=0)
     min_deg = min(degrees, default=0)
@@ -42,20 +41,20 @@ def compute_upper_bound(graph: nx.Graph) -> int:
 
 
 def compute_greedy_lower_bound(graph: nx.Graph) -> Dict[str, Any]:
-    """Compute a valid Level-1 lower bound and feasible labeling using a greedy heuristic.
+    """Tính cận dưới Cấp 1 (Level-1) hợp lệ và phép gán nhãn khả thi bằng heuristic tham lam.
 
-    Places vertices one by one in descending order of degree. The highest-degree
-    pivot vertex is placed at position 1 (satisfying reflection symmetry breaking),
-    and each remaining vertex is placed at the available position that maximizes
-    the minimum distance to its already-placed neighbors.
+    Đặt lần lượt từng đỉnh theo thứ tự bậc giảm dần. Đỉnh trụ (pivot) có bậc cao nhất
+    được đặt tại vị trí 1 (thỏa mãn ràng buộc phá vỡ đối xứng phản chiếu), và mỗi đỉnh
+    còn lại được đặt vào vị trí khả dụng sao cho cực đại hóa khoảng cách nhỏ nhất tới
+    các đỉnh láng giềng đã được đặt trước đó.
 
     Args:
-        graph: Undirected NetworkX graph.
+        graph: Đồ thị vô hướng NetworkX.
 
     Returns:
-        Dict with keys:
-        - lb: Valid lower bound (min edge distance of the greedy labeling)
-        - labeling: Valid bijective mapping {node: position in 1..n}
+        Dict gồm các khóa:
+        - lb: Cận dưới hợp lệ (khoảng cách cạnh nhỏ nhất của phép gán nhãn tham lam)
+        - labeling: Ánh xạ song ánh hợp lệ {node: position in 1..n}
     """
     n = graph.number_of_nodes()
     nodes = list(graph.nodes())
@@ -64,23 +63,20 @@ def compute_greedy_lower_bound(graph: nx.Graph) -> Dict[str, Any]:
     if n == 1:
         return {"lb": 0, "labeling": {nodes[0]: 1}}
 
-    # Simple edges without self-loops
     edges = [(u, v) for u, v in graph.edges() if u != v]
     if not edges:
         return {"lb": n - 1, "labeling": {v: i + 1 for i, v in enumerate(nodes)}}
 
-    # Order vertices by degree descending
     deg_map = {v: sum(1 for u in graph.neighbors(v) if u != v) for v in nodes}
     ordered_nodes = sorted(nodes, key=lambda v: deg_map[v], reverse=True)
 
     available: List[int] = list(range(1, n + 1))
     labeling: Dict[Any, int] = {}
 
-    # Place pivot at position 1 (also satisfies pos[pivot] <= ceil(n/2))
     pivot = ordered_nodes[0]
     labeling[pivot] = available.pop(0)
 
-    pick_left = False  # Alternate ends when a vertex has no placed neighbors
+    pick_left = False
     for u in ordered_nodes[1:]:
         placed_neighbors = [labeling[v] for v in graph.neighbors(u) if v != u and v in labeling]
         if not placed_neighbors:
@@ -106,10 +102,10 @@ def compute_greedy_lower_bound(graph: nx.Graph) -> Dict[str, Any]:
 
 
 def compute_level1_bounds(graph: nx.Graph) -> Dict[str, Any]:
-    """Compute both Level-1 LB (with feasible labeling) and UB for graph G.
+    """Tính cả LB Cấp 1 (kèm phép gán nhãn khả thi) và UB cho đồ thị G.
 
     Returns:
-        Dict with keys: 'lb', 'ub', 'lb_labeling'.
+        Dict gồm các khóa: 'lb', 'ub', 'lb_labeling'.
     """
     ub = compute_upper_bound(graph)
     greedy = compute_greedy_lower_bound(graph)

@@ -14,7 +14,6 @@ import json
 import sys
 from pathlib import Path
 
-# Add workspace directory to python path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from src.graph_loader import load_graph, resolve_graph_path
@@ -134,12 +133,10 @@ def main():
     print_banner()
     args = parse_args()
 
-    # Resolve encoding shortcuts for commander and seqcounter
     if args.encoding in ("commander", "seqcounter"):
         args.amo_encoding = args.encoding
         args.encoding = "direct"
 
-    # Resolve input path(s) - supports single file, multiple files, directories, or globs
     input_list = args.input if isinstance(args.input, list) else [args.input]
     resolved_paths = []
     for item in input_list:
@@ -173,7 +170,6 @@ def main():
         print("[Error] Google OR-Tools is not installed. Run: pip install ortools")
         sys.exit(1)
 
-    # If multiple graphs are passed: Batch multi-graph mode
     if len(unique_paths) > 1:
         print(f"[*] Multi-Matrix Mode: processing {len(unique_paths)} matrices with encoding={args.encoding.upper()}, solver={args.solver}...")
         batch_results = []
@@ -249,7 +245,6 @@ def main():
             )
         return
 
-    # Single graph mode
     input_path = unique_paths[0]
     print(f"[*] Loading graph from: {input_path} ...")
     try:
@@ -267,7 +262,6 @@ def main():
     enc_info = f"{args.encoding.upper()} (AMO: {args.amo_encoding.upper()})" if args.encoding == "direct" else args.encoding.upper()
     print(f"    - Encoding:     {enc_info}")
 
-    # Mode 1: Check single k or export DIMACS
     if args.check_k is not None:
         target_k = args.check_k
         print(f"\n[*] Mode: Single k Check (Target k = {target_k})")
@@ -338,7 +332,6 @@ def main():
             sys.exit(1)
         return
 
-    # Mode 2: Search for optimal Antibandwidth B*(G)
     if is_cpsat:
         cp_solver = AntibandwidthCPSolver(
             graph,
@@ -387,7 +380,6 @@ def main():
         if len(sorted_labels) > 15:
             print(f"   ... ({len(sorted_labels) - 15} more vertices)")
 
-        # Generate visual layout / save plot
         if args.visualize or args.show_plot:
             visualize_antibandwidth_labeling(
                 graph=graph,
